@@ -463,6 +463,11 @@ final class IconThemeStore {
     }
 
     private func removeWebClipDirectory(_ dir: String) throws {
+        // The Library lease alone does not cover deleting under WebClips
+        // (restore only granted libraryRoot, unlike create). Grant WebClips
+        // and the clip directory directly, mirroring the create path.
+        try? Hotd0g.grant(webClipsDir)
+        try? Hotd0g.grant(dir)
         do {
             try fm.removeItem(atPath: dir)
         } catch CocoaError.fileNoSuchFile {
