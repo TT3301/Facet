@@ -21,11 +21,9 @@ static const size_t kObservedWriteBufferLimit = 1U << 20;
 // bytes). Xcode 26.x / the iOS 26.5 SDK still declares 62 words, so a fork
 // build made with that SDK must pass the runtime count explicitly instead of
 // relying on the SDK macro. On an iOS 27 runtime this is the exact count.
-#if HOST_VM_INFO64_COUNT == 0x68
-#define KRW_HOST_VM_INFO64_COUNT HOST_VM_INFO64_COUNT
-#else
+// HOST_VM_INFO64_COUNT expands to a sizeof expression, which is not valid
+// in a preprocessor conditional, so pin the iOS 27 runtime count directly.
 #define KRW_HOST_VM_INFO64_COUNT 0x68
-#endif
 
 static BOOL BulkUsesComposedExactWrite(const KRWTarget *target) {
     return target && target->transientZeroWrite;
