@@ -16,8 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show Xcode and SDKs
+      - name: Select newest Xcode and show SDKs
         run: |
+          ls -d /Applications/Xcode*.app || true
+          XC="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XC"
           xcodebuild -version
           xcodebuild -showsdks
 
