@@ -6,10 +6,15 @@
 
 static const NSUInteger kHostVMInfo64PrimeCalls = 16;
 
-_Static_assert(sizeof(vm_statistics64_data_t) == 0x1a0,
-               "24B156 HOST_VM_INFO64 layout changed");
-_Static_assert(HOST_VM_INFO64_COUNT == 0x68,
-               "24B156 HOST_VM_INFO64 count changed");
+// See krw_bulk.m: the iOS 27 runtime layout is 0x1a0 bytes / 104 words even
+// when the build SDK (Xcode 26.x) still declares the older, shorter struct.
+#if HOST_VM_INFO64_COUNT == 0x68
+#define KRW_HOST_VM_INFO64_COUNT HOST_VM_INFO64_COUNT
+typedef vm_statistics64_data_t KRWVMStatistics64;
+#else
+#define KRW_HOST_VM_INFO64_COUNT 0x68
+typedef struct { uint32_t words[0x68]; } KRWVMStatistics64;
+#endif
 
 static BOOL UsesComposedExactWrite(const KRWTarget *target) {
     return target && target->transientZeroWrite;
@@ -24,19 +29,19 @@ static NSData *HostVMInfo64Copy(NSUInteger calls,
                                 kern_return_t *lastReturn,
                                 mach_msg_type_number_t *lastCount) {
     if (calls == 0) calls = 1;
-    vm_statistics64_data_t stats = {0};
+    KRWVMStatistics64 stats = {0};
     kern_return_t result = KERN_FAILURE;
     mach_msg_type_number_t count = 0;
     for (NSUInteger index = 0; index < calls; ++index) {
         memset(&stats, 0, sizeof(stats));
-        count = HOST_VM_INFO64_COUNT;
+        count = KRW_HOST_VM_INFO64_COUNT;
         result = host_statistics64(mach_host_self(), HOST_VM_INFO64,
                                    (host_info64_t)&stats, &count);
-        if (result != KERN_SUCCESS || count != HOST_VM_INFO64_COUNT) break;
+        if (result != KERN_SUCCESS || count != KRW_HOST_VM_INFO64_COUNT) break;
     }
     if (lastReturn) *lastReturn = result;
     if (lastCount) *lastCount = count;
-    if (result != KERN_SUCCESS || count != HOST_VM_INFO64_COUNT) return nil;
+    if (result != KERN_SUCCESS || count != KRW_HOST_VM_INFO64_COUNT) return nil;
     return [NSData dataWithBytes:&stats length:sizeof(stats)];
 }
 
