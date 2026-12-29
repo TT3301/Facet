@@ -1470,3 +1470,12 @@
 "Icon cache refreshed" = "已刷新圖示快取";
 "Respringing…" = "正在登出桌面…";
 "This app uses an iOS 26 layered (Liquid Glass) icon. Replacing it may not fully take effect — support is not guaranteed." = "此 App 是 iOS 26 分層（液態玻璃）圖示，替換可能不完全生效——不保證支援。";
+"Custom Path Replacement (Advanced)" = "自訂路徑替換（進階）";
+"Pick a font and replace this path" = "選擇字型並替換此路徑";
+"Replace the font at any system path with a font you pick — the bytes are written as-is, so pick a complete font that fits. The replacement cannot exceed the original file size. Reverts after reboot." = "用你選的字型替換任意系統路徑上的字型——按原始位元組寫入，所以請選一個體積放得下的完整字型。替換檔案不能超過原檔案大小。重開機後還原。";
+"Target file: %@ · original %@" = "目標檔案：%@ · 原始 %@";
+"No file exists at %@." = "%@ 不存在檔案。";
+"Replacement is too large" = "替換字型過大";
+"The chosen font (%@) is larger than the original (%@) and cannot be written in place." = "所選字型（%@）比原檔案（%@）大，無法原地寫入。";
+"Replaced %@" = "已替換 %@";
+"Refresh SpringBoard or reboot to see the change." = "重新整理 SpringBoard 或重新開機即可看到變更。";

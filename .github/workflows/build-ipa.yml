@@ -50,11 +50,11 @@ jobs:
           mkdir -p "$STAGE/Payload"
           ditto "$APP" "$STAGE/Payload/Facet.app"
           find "$STAGE/Payload" -type f \( -name '*.ips' -o -name 'chain-*.log' -o -name 'Terminus.log' \) -delete
-          (cd "$STAGE" && zip -qry "$GITHUB_WORKSPACE/Facet-0.4.0-fix.ipa" Payload)
-          ls -la "$GITHUB_WORKSPACE/Facet-0.4.0-fix.ipa"
+          (cd "$STAGE" && zip -qry "$GITHUB_WORKSPACE/Facet-0.4.3-fix.ipa" Payload)
+          ls -la "$GITHUB_WORKSPACE/Facet-0.4.3-fix.ipa"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Facet-0.4.0-fix-ipa
-          path: Facet-0.4.0-fix.ipa
+          name: Facet-0.4.3-fix-ipa
+          path: Facet-0.4.3-fix.ipa
           if-no-files-found: error

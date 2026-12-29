@@ -2,9 +2,13 @@
 
 - Upstream: <https://github.com/Revealer-team/Terminus>
 - Commit: `ab98ffe002422df52f26d3480f6e839ac982f51f` (main, 2026-12-28)
+- KASLR memory-pressure fix: `413245efd3ffce3d4d91f711784503b4417673a4`
+  (`Bound KASLR memory pressure dynamically`, #60, 2026-12-28)
 - License: GNU GPL v3 (see `LICENSE.txt`)
 
-The upstream kernel engine is vendored unchanged:
+The upstream kernel engine is vendored from `ab98ffe`, with
+`sources/kaslr/kaslr_slide.c` synced from the upstream #60 fix (`413245e`) plus
+a local high-memory reserve floor for devices reporting 5–6.5 GiB available:
 
 - `sources/kaslr` — freed-stack KASLR disclosure and exact-kernelcache layout parser
 - `sources/krw` — ANE/socket carrier, MTE-tagged pointer handling, dynamic target selection

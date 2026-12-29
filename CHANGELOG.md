@@ -2,6 +2,32 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [0.4.3] - 2026-12-29
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+### Added
+
+- **Status bar clock seconds**: when the time format includes seconds, the clock now ticks live every second instead of only updating each minute.
+- **Custom path replacement (advanced)**: in System Font, replace the font at any system path you specify with a font you pick.
+- **Auto target on import**: importing a Chinese font now auto-selects the Chinese target, so a Chinese font no longer looks "too large" on the English slot.
+- **Sort apps by icon color**: a new Home Organizer option that arranges apps into a color order.
+
+### Fixed
+
+- Fixed initialization, file access, and "Apply" failing/crashing on more device models, so applying changes now works on those devices.
+- Fixed importing fonts from files other apps provide.
+- Removed an incorrect signing/Bundle ID warning that could appear even when everything was working.
+- Various stability fixes.
+
+## [0.4.1] - 2026-12-29
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+### Fixed
+
+- Fixed known issues.
+
 ## [0.4.0] - 2026-12-29
 
 Supports iOS/iPadOS 27.0–27.2.1.

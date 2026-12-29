@@ -41,6 +41,11 @@ jobs:
       - name: Install ldid
         run: brew install ldid
 
+      - name: Generate Xcode project from project.yml
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate --spec project.yml
+
       - name: Run isolated regression checks
         run: |
           bash scripts/test-status-bar.sh
@@ -59,7 +64,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
           xcodebuild -project Facet.xcodeproj -scheme Facet \
-            -configuration Release -sdk iphoneos ARCHS=arm64 \
+            -configuration Release -sdk iphoneos ARCHS=arm64e \
             CODE_SIGNING_ALLOWED=NO \
             CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/build" build
 
