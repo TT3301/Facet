@@ -137,6 +137,7 @@ static BOOL FacetRCInstallSecondTicker(RCDuoRemoteContext *remote,
 
 BOOL FacetRCActionStatusBarTimeFormat(RCDuoRemoteContext *remote,
                                       NSString *format,
+                                      BOOL liveSeconds,
                                       NSError **error) {
     uint64_t fmt = RCDuoRemoteCreateString(remote,
         (format.length ? format : @"HH:mm").UTF8String, error);
@@ -179,12 +180,15 @@ BOOL FacetRCActionStatusBarTimeFormat(RCDuoRemoteContext *remote,
                      update, 0, 0, 0, NULL, error);
 
     // SpringBoard only refreshes its status-bar clock once a minute. A format
-    // containing seconds therefore stays static until the minute changes;
-    // refresh the time items from a 1-second GCD timer on SpringBoard's main
-    // queue so the seconds actually tick.
+    // containing seconds therefore stays static until the minute changes. We can
+    // install a 1-second GCD timer to make the seconds tick live, but that forces
+    // a status-bar re-render every second (SBStatusBarStateAggregator only skips
+    // the update when the string is unchanged, which with :ss it never is), which
+    // is costly on iOS 27 and makes SpringBoard laggy. So only install the ticker
+    // when the user has explicitly opted into live seconds.
     BOOL hasSeconds = [format rangeOfString:@"s"].location != NSNotFound ||
                       [format rangeOfString:@"S"].location != NSNotFound;
-    if (hasSeconds) {
+    if (liveSeconds && hasSeconds) {
         NSError *tickerError = nil;
         if (!FacetRCInstallSecondTicker(remote, aggregator, update,
                                         &tickerError)) {

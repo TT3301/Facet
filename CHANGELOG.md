@@ -2,6 +2,32 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [0.4.5] - 2026-12-30
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+### Added
+
+- Lock Screen clock font: import any font to restyle the Lock Screen clock digits, with adjustable size and spacing and a live preview.
+- Status bar clock: optional live-ticking seconds (off by default).
+
+### Fixed
+
+- Fixed app icon replacement not taking effect for certain apps.
+
+## [0.4.4] - 2026-12-29
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+### Fixed
+
+- Fixed the A18 / M5 (iPhone 16 series) devices being unsupported.
+- Fixed SpringBoard becoming laggy after using the status-bar clock seconds.
+
+### Changed
+
+- App icon changes now batch — change several apps, then refresh the Home Screen once.
+
 ## [0.4.3] - 2026-12-29
 
 Supports iOS/iPadOS 27.0–27.2.1.

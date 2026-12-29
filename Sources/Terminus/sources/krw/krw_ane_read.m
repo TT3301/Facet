@@ -368,6 +368,7 @@ static BOOL RelayBytesEqual(NSData *left, NSData *right,
                      value:(uint64_t *)value
                      error:(NSError **)error {
     if (!self.ready && ![self initializeWithError:error]) return NO;
+    address = KRWAddressForKernelAccess(address);
     if (![self prepareReadContextForTarget:address error:error]) return NO;
     const BOOL nativeReadCarrier =
         UsesNativeReadCarrier(&_target);
@@ -692,6 +693,8 @@ static BOOL RelayBytesEqual(NSData *left, NSData *right,
             result.errorChain ?: @"none"] code:43 error:error];
     }
 
+    if (completedLoad &&
+        ![self releaseTransientLoadResult:result error:error]) return NO;
     if (value) *value = decoded;
     return YES;
 }

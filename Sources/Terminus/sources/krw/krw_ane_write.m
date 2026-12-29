@@ -94,8 +94,9 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
         underlying.unsignedIntValue == 1 && stage.unsignedIntValue == 4;
     if (!expected) {
         return [self fail:[NSString stringWithFormat:
-            @"%@ did not reach the pinned post-store failure: loaded=%d handle=%llu error=%@",
+            @"%@ did not reach the pinned post-store failure: loaded=%d handle=%llu inputs=%u outputs=%u exception=%d error=%@",
             op, result.loaded, result.programHandle,
+            result.numInputs, result.numOutputs, result.exceptionRaised,
             result.errorChain ?: @"missing-result"] code:22 error:error];
     }
     return YES;
@@ -169,6 +170,7 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
              loadResult:(KRWModelLoadResult * _Nullable * _Nullable)loadResult
                   error:(NSError **)error {
     if (loadResult) *loadResult = nil;
+    address = KRWAddressForKernelAccess(address);
     if (![self validateAlignedWriteAddress:address error:error]) return NO;
     if (_target.zeroMapCount == 2 &&
         ![self prepareZeroRedirectScratchWithError:error]) return NO;
@@ -263,16 +265,28 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
         _target.zeroMapCount == 1 && !result.exceptionRaised &&
         result.loaded && result.programHandle != 0 &&
         result.numInputs == 10 && result.numOutputs == 1 && !result.loadError;
+    // Legacy S9 (iPhone17,x / 24B1xx) uses the native one-map zero_s9 graph,
+    // which is structurally complete like S6 and returns a live program
+    // rather than the pinned post-store reject.
+    const BOOL s9Completed = _target.hwxCPUSubtype == 9 &&
+        _target.zeroMapCount == 1 && !result.exceptionRaised &&
+        result.loaded && result.programHandle != 0 &&
+        result.numInputs == 10 && result.numOutputs == 1 && !result.loadError;
     const BOOL h13Completed = _target.hwxCPUSubtype == 4 &&
         _target.zeroMapCount == 2 && !result.exceptionRaised &&
         result.loaded && result.programHandle != 0 && !result.loadError;
     const BOOL confirmedCompleted = _target.acceptsCompletedLoad &&
         !result.exceptionRaised && result.loaded &&
         result.programHandle != 0 && !result.loadError;
-    if (!h12Completed && !s6Completed && !h13Completed &&
+    if (!h12Completed && !s6Completed && !s9Completed && !h13Completed &&
         !confirmedCompleted &&
         ![self expectedFailResult:result op:@"zero64" error:error]) return NO;
-    if (loadResult) *loadResult = result;
+    if (loadResult) {
+        *loadResult = result;
+        return YES;
+    }
+    if (result.loaded && result.programHandle != 0 &&
+        ![self releaseTransientLoadResult:result error:error]) return NO;
     return YES;
 }
 
@@ -288,6 +302,7 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
                   loadResult:(KRWModelLoadResult * _Nullable * _Nullable)loadResult
                        error:(NSError **)error {
     if (loadResult) *loadResult = nil;
+    address = KRWAddressForKernelAccess(address);
     if (![self validateMaxWriteAddress:address error:error]) return NO;
     if (_target.writeLowPlane == 0 || _target.writeHighPlane == 0) {
         return [self fail:@"write carrier is not resolved for this kernel"
@@ -334,9 +349,19 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
         _target.writeLowPlane == 93 && !result.exceptionRaised &&
         result.loaded && result.programHandle != 0 &&
         result.numInputs == 7 && result.numOutputs == 1;
+    const BOOL s9Completed = _target.hwxCPUSubtype == 9 &&
+        !result.exceptionRaised && result.loaded &&
+        result.programHandle != 0 && result.numInputs == 7 &&
+        result.numOutputs == 1 && !result.loadError;
     if (!redirectCompleted && !s6Completed &&
+        !s9Completed &&
         ![self expectedFailResult:result op:@"write64_max" error:error]) return NO;
-    if (loadResult) *loadResult = result;
+    if (loadResult) {
+        *loadResult = result;
+        return YES;
+    }
+    if (result.loaded && result.programHandle != 0 &&
+        ![self releaseTransientLoadResult:result error:error]) return NO;
     return YES;
 }
 
@@ -355,6 +380,7 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
                             error:(NSError **)error {
     if (zeroLoadResult) *zeroLoadResult = nil;
     if (maxLoadResult) *maxLoadResult = nil;
+    address = KRWAddressForKernelAccess(address);
     if (![self validateAlignedWriteAddress:address error:error]) return NO;
     if (![self zero64AtAddress:address loadResult:zeroLoadResult
                          error:error]) return NO;
@@ -634,6 +660,7 @@ static BOOL UsesH12Carrier(const KRWTarget *target) {
 - (BOOL)write64ExactAtAddress:(uint64_t)address
                          value:(uint64_t)value
                          error:(NSError **)error {
+    address = KRWAddressForKernelAccess(address);
     if (![self validateAlignedWriteAddress:address error:error]) return NO;
     uint64_t targetEnd = 0;
     if (__builtin_add_overflow(address, 8ULL, &targetEnd) ||
