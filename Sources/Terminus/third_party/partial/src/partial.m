@@ -134,11 +134,15 @@
         return err(@"Server did not return a 200 status code!");
     }
 
-    // Check for range support
+    // Check for range support (some CDNs omit Accept-Ranges on HEAD even when 206 Range works)
     NSString* range = [response valueForHTTPHeaderField:@"Accept-Ranges"];
     if (![range isEqualToString:@"bytes"]) {
-        log(@"Server does not support range requests!");
-        return err(@"Server does not support range requests!");
+        NSError* probeError = nil;
+        NSData* probe = [self _getBytesInRange:NSMakeRange(0, 1) error:&probeError];
+        if (!probe || probe.length == 0) {
+            log(@"Server does not support range requests!");
+            return err(@"Server does not support range requests!");
+        }
     }
 
     self->_size = response.expectedContentLength;
