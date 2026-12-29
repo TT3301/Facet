@@ -8,11 +8,12 @@ static const NSUInteger kHostVMInfo64PrimeCalls = 16;
 
 // See krw_bulk.m: the iOS 27 runtime layout is 0x1a0 bytes / 104 words even
 // when the build SDK (Xcode 26.x) still declares the older, shorter struct.
-#if HOST_VM_INFO64_COUNT == 0x68
-#define KRW_HOST_VM_INFO64_COUNT HOST_VM_INFO64_COUNT
+// HOST_VM_INFO64_COUNT expands to a sizeof expression, which is not valid
+// in a preprocessor conditional; branch on the SDK version instead.
+#define KRW_HOST_VM_INFO64_COUNT 0x68
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
 typedef vm_statistics64_data_t KRWVMStatistics64;
 #else
-#define KRW_HOST_VM_INFO64_COUNT 0x68
 typedef struct { uint32_t words[0x68]; } KRWVMStatistics64;
 #endif
 
