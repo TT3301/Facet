@@ -2,6 +2,17 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [0.4.0] - 2026-12-29
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+### Added
+
+- **Real App Icon** (Tools → Real App Icon): replace an app's actual Home Screen icon, with separate **light and dark** icons — set a dark icon even for apps that don't ship one. Automatic backup and one-tap restore. Apps that use the new iOS 26 layered icon are detected and flagged as possibly unsupported.
+- **WeType (微信输入法) Skin** (Tools → WeType Input Method Skin): recolor the keyboard and replace its key and toolbar icons, import `.zip` skin packs, separate light/dark configs, automatic backup and one-tap restore.
+- **System Font replacement**: replace the system font (iOS 27 compatible).
+- **SpringBoard tweaks**: status-bar time format, hide icon labels, Dock columns, Home Screen grid, grid App Switcher, upside-down mode and UIKit debug overlays, plus SpringBoard preferences / hidden settings.
+
 ## [0.2.6] - 2026-12-21
 
 ### Added

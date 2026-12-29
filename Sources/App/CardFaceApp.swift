@@ -7,6 +7,7 @@ import SwiftUI
 
 @main
 struct FacetApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = AppModel()
     @StateObject private var springboard = SpringBoardModel()
     @StateObject private var statusBar = StatusBarModel()
@@ -17,11 +18,18 @@ struct FacetApp: App {
 
     init() {
         Hotd0g.consumeSavedTokens()
+        KRWFileSelfTest.shared.startIfRequested()
+        KRWAccessManager.shared.launchIfEnabled()
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
+                .onChange(of: scenePhase) { phase in
+                    if phase == .background {
+                        KRWAccessManager.shared.prepareForBackground()
+                    }
+                }
                 .environmentObject(model)
                 .environmentObject(springboard)
                 .environmentObject(statusBar)

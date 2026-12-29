@@ -37,12 +37,48 @@ final class AppModel: ObservableObject {
     @Published var busyTitle = ""
     @Published var diagnostics = ""
     @Published var isRespringing = false
+    /// Guards the respring flow (kernel park + direct SIGKILL, or NeoSpring
+    /// fallback) so overlapping taps cannot start it twice.
+    private var respringInFlight = false
 
     /// Present the WebKit-based NeoSpring respring (ported from GestaltX).
     func respring() {
         guard !isRespringing else { return }
         FacetLog.shared.append("[springboard] respring requested (NeoSpring)")
-        isRespringing = true
+        // NeoSpring crashes WebContent in a loop to force SpringBoard to relaunch,
+        // which can get Facet itself killed or suspended. If the Terminus socket
+        // carrier is still armed when that happens, the kernel's soclose ->
+        // sbflush panics the device (uipc_socket2.c). Restore the carrier to a
+        // kernel-safe state first, then start the respring.
+        guard !respringInFlight else { return }
+        respringInFlight = true
+        FacetLog.shared.append("[springboard] parking kernel session before respring")
+        var handled = false
+        let finish: (Bool) -> Void = { [weak self] killed in
+            guard let self, !handled else { return }
+            handled = true
+            self.respringInFlight = false
+            if killed {
+                // SpringBoard was SIGKILL'd; the system relaunches it. No WebKit
+                // crash loop and no overlay needed.
+                FacetLog.shared.append("[springboard] respring via direct SIGKILL")
+            } else {
+                FacetLog.shared.append("[springboard] falling back to NeoSpring")
+                self.isRespringing = true
+            }
+        }
+        // Park the kernel session first so the socket carrier is restored to a
+        // kernel-safe state (otherwise the relaunch can get Facet killed while
+        // the socket is armed -> sbflush panic). Then kill SpringBoard directly;
+        // kill(2) needs no kernel R/W, only an unsandboxed same-user context.
+        KRWAccessManager.shared.prepareForBackground {
+            let rc = FacetRespringViaKill()
+            if rc != 0 { FacetLog.shared.append("[springboard] direct kill unavailable (rc=\(rc))") }
+            finish(rc == 0)
+        }
+        // Fail-safe: if parking stalls, fall back to NeoSpring so the button is
+        // never dead.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { finish(false) }
     }
 
     var cardsRoot: String? { CardStore.shared.cardsRoot }
