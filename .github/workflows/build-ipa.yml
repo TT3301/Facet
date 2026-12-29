@@ -1,0 +1,60 @@
+name: Build Facet IPA (fork fix)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/krw-39bit-tag-livecontainer
+
+concurrency:
+  group: facet-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode and show SDKs
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XC="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Build (arm64, unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Facet.xcodeproj \
+            -scheme Facet \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP="build/DerivedData/Build/Products/Release-iphoneos/Facet.app"
+          test -d "$APP"
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/Payload"
+          ditto "$APP" "$STAGE/Payload/Facet.app"
+          find "$STAGE/Payload" -type f \( -name '*.ips' -o -name 'chain-*.log' -o -name 'Terminus.log' \) -delete
+          (cd "$STAGE" && zip -qry "$GITHUB_WORKSPACE/Facet-0.4.0-fix.ipa" Payload)
+          ls -la "$GITHUB_WORKSPACE/Facet-0.4.0-fix.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Facet-0.4.0-fix-ipa
+          path: Facet-0.4.0-fix.ipa
+          if-no-files-found: error

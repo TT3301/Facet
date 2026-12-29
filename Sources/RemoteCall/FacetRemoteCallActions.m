@@ -2,31 +2,24 @@
 #import "FacetRemoteCallActions.h"
 
 #import <string.h>
-#import <dlfcn.h>
-
-// RCDuoClass resolves a class by calling objc_getClass() in *this* process and
-// translating the shared-cache address into SpringBoard's mapping. That only
-// works for frameworks already loaded here, so SpringBoard's own classes
-// (SBIconController, SBHIconManager, …) need their private frameworks dlopen'd
-// into Facet first. RCDuoClass preloads Foundation/UIKit/QuartzCore but not
-// these; load them once on demand.
-static void FacetRCEnsureSpringBoardClasses(void) {
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        dlopen("/System/Library/PrivateFrameworks/SpringBoard.framework/SpringBoard",
-               RTLD_LAZY | RTLD_LOCAL);
-        dlopen("/System/Library/PrivateFrameworks/SpringBoardHome.framework/SpringBoardHome",
-               RTLD_LAZY | RTLD_LOCAL);
-    });
-}
 
 static NSError *FacetRCActionError(NSString *message) {
     return [NSError errorWithDomain:@"Facet.RemoteCall" code:100
                            userInfo:@{NSLocalizedDescriptionKey: message}];
 }
 
+// Resolve classes locally when already loaded in the shared cache, and fall
+// back to remote NSClassFromString inside SpringBoard for SpringBoard-private
+// classes (dlopen'ing SpringBoard.framework outside SpringBoard asserts in
+// SBStaticInitializer on iOS 27).
 static uint64_t FacetRCClass(RCDuoRemoteContext *remote, const char *name) {
-    return RCDuoRemoteLookupClass(remote, name);
+    uint64_t cls = RCDuoRemoteLookupClass(remote, name);
+    if (cls) return cls;
+    uint64_t str = RCDuoRemoteCreateString(remote, name, NULL);
+    if (!str) return 0;
+    (void)RCDuoRemoteCallFunction(remote, "NSClassFromString", &str, 1, &cls,
+                                  NULL);
+    return cls;
 }
 
 static uint64_t FacetRCSel(RCDuoRemoteContext *remote, const char *name) {
@@ -622,7 +615,6 @@ BOOL FacetRCActionHomeScreenGrid(RCDuoRemoteContext *remote, int columns,
 // integer-only remote call. Reverts on respring.
 static uint64_t FacetRCHomeFolderViewLayer(RCDuoRemoteContext *remote,
                                            NSError **error) {
-    FacetRCEnsureSpringBoardClasses();
     // Diagnostic: on failure the error reports every hop's value so the break
     // point is visible from the RemoteCall log.
     uint64_t clsIcon = FacetRCClass(remote, "SBIconController");

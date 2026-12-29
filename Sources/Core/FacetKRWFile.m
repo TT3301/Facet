@@ -199,6 +199,12 @@ static BOOL FacetIsHeapPointer(uint64_t value) {
 
 static uint64_t FacetPointerForAccess(uint64_t raw) {
     uint64_t canonical = FacetCanonicalize(raw);
+    // 39-bit kernels have no MTE tag in bits 59:56: those bits are part of
+    // the PAC signature and must be stripped. Re-applying them rebuilds a
+    // non-canonical address (e.g. 0xfeffffe2...) that the carrier rejects
+    // with EFAULT. Match Terminus's SocketPreflightPointer, which preserves
+    // the four-bit tag only for 42-bit targets.
+    if (FacetUsesClassicVA()) return canonical;
     uint64_t simple = (canonical & ~kTagMask) | (raw & kTagMask);
     if (FacetIsKernelPointer(simple)) return simple;
 
