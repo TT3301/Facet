@@ -26,8 +26,15 @@ struct FacetApp: App {
         WindowGroup {
             RootView()
                 .onChange(of: scenePhase) { phase in
-                    if phase == .background {
+                    switch phase {
+                    case .background:
                         KRWAccessManager.shared.prepareForBackground()
+                    case .active:
+                        // If the session was held open in the background, keep
+                        // it and drop the pending safe teardown.
+                        KRWAccessManager.shared.cancelBackgroundHold()
+                    default:
+                        break
                     }
                 }
                 .environmentObject(model)

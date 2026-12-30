@@ -8,6 +8,7 @@
 #import "FacetRemoteCall.h"
 #import "FacetRespring.h"
 #import "FontPatcher.h"
+#import "FacetFontSubset.h"
 #import "FacetCarIcon.h"
 #import "FacetCarIconWriter.h"
 #import "FacetClockFontEngine.h"

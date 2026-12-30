@@ -2,6 +2,48 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [0.4.7] - 2026-12-31
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+This release fixes symbols going blank after applying a font, improves how Japanese kana is applied, and completes the Simplified and Traditional Chinese localization.
+
+### Fixed
+
+- Fixed many symbols (such as ★ ① ②) showing up blank after applying a font.
+- Improved Japanese kana application so it takes effect on more devices.
+- Completed previously English-only text in Settings (Simplified and Traditional Chinese for the Font, Home Screen and Utilities pages).
+
+## [0.4.6] - 2026-12-31
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+This update brings full, professional font editing and selection: import one font and have Facet apply it across English, Chinese, Japanese and Korean automatically, plus battery-number font support and Lock Screen clock improvements.
+
+### Added
+
+- System font, one tap: import a single font and apply it everywhere it has glyphs for — English, Chinese, Japanese, Korean, the Lock Screen clock and the battery numbers — in one go. Characters the font doesn't include keep the current system font.
+- System font: Japanese, Korean and Battery / Status Bar are now targets, and the right font is chosen automatically per language. You can still pick one target to replace just that file.
+- Built-in font editor: adjust character size (how large the glyphs are within their spacing) and line spacing for the font you apply.
+- Home Screen: set app icon size and adjust horizontal and vertical spacing, with values that don't fit limited automatically.
+- Home Screen: option to remove the Dock background.
+- Home Screen & Dock changes are remembered and re-applied automatically after the Home Screen refreshes or the device restarts.
+
+### Changed
+
+- Reorganized the Home Screen & Dock page: each tweak is a single switch with its settings shown inline.
+- Facet keeps working when you switch to another app and come back, instead of starting over.
+- Completed the English localization.
+
+### Fixed
+
+- Fixed Home Screen icons bunching up, overlapping or misaligning after changing the number of columns or rows.
+- Fixed changing the Dock column count disturbing the Home Screen icon layout.
+- Fixed Chinese full-width punctuation leaving an extra empty space after applying a font.
+- Fixed symbols the font actually contains (math signs, enclosed numbers, misc marks, Greek, …) showing blank after applying a Chinese/Korean font — the replacement now carries the font's full coverage.
+- Fixed brackets/parentheses overlapping into the next character.
+- Lock Screen clock font: fixed digits built from shared shapes rendering wrong, and kept tall digits within the clock's height.
+
 ## [0.4.5] - 2026-12-30
 
 Supports iOS/iPadOS 27.0–27.2.1.
