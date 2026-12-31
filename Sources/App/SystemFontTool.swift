@@ -215,30 +215,6 @@ enum SystemFontTemplateStore {
     private static var statusBarRoundedBackupURL: URL {
         docsURL.appendingPathComponent("SFProRoundedStatusBar-original.ttf")
     }
-    private static var cjkSymbolsFallbackBackupURL: URL {
-        docsURL.appendingPathComponent("CJKSymbolsFallback-original.ttc")
-    }
-
-    // The stock CJKSymbolsFallback is a variable TTC (fvar/gvar). Facet's
-    // FontPatcher replacement keeps fvar but adds a "CYAN" marker table, so an
-    // original is one that has fvar and does NOT carry that marker. Size can't be
-    // used: a page-cache overwrite keeps the sealed file's original byte length.
-    private static func looksLikeOriginalCJKSymbolsFallback(_ data: Data) -> Bool {
-        SystemFontPorter.hasTable(data, "fvar") && !SystemFontPorter.hasTable(data, "CYAN")
-    }
-
-    /// Captures the stock CJKSymbolsFallback.ttc before it is first replaced, so
-    /// the Japanese replacement can be adapted onto the original (keeping its
-    /// fvar/gvar/STAT identity) the way the status-bar/SFUI paths do.
-    static func originalCJKSymbolsFallback() -> Data? {
-        if let data = try? Data(contentsOf: cjkSymbolsFallbackBackupURL),
-           looksLikeOriginalCJKSymbolsFallback(data) { return data }
-        let systemURL = URL(fileURLWithPath: SystemFontTarget.japanese.systemPath)
-        guard let data = try? Data(contentsOf: systemURL),
-              looksLikeOriginalCJKSymbolsFallback(data) else { return nil }
-        try? data.write(to: cjkSymbolsFallbackBackupURL, options: .atomic)
-        return data
-    }
 
     // The stock status-bar font is a small (~86 KB) variable font with fvar and
     // gvar. Facet's replacement keeps fvar but not gvar, so gvar distinguishes
@@ -306,6 +282,29 @@ enum SystemFontTemplateStore {
             return nil
         }
         try? data.write(to: pingFangBackupURL, options: .atomic)
+        return data
+    }
+
+    private static var cjkSymbolsFallbackBackupURL: URL {
+        docsURL.appendingPathComponent("CJKSymbolsFallback-original.ttc")
+    }
+    // The stock CJKSymbolsFallback is a VARIABLE TTC (fvar/gvar). Facet's
+    // FontPatcher replacement keeps fvar but adds a "CYAN" marker table, so an
+    // original is one with fvar and WITHOUT that marker. Size can't be used: a
+    // page-cache overwrite keeps the sealed file's original byte length.
+    private static func looksLikeOriginalCJKSymbolsFallback(_ data: Data) -> Bool {
+        SystemFontPorter.hasTable(data, "fvar") && !SystemFontPorter.hasTable(data, "CYAN")
+    }
+    /// Captures the stock CJKSymbolsFallback.ttc before it is first replaced, so
+    /// the Japanese replacement can be adapted onto the original (keeping its
+    /// fvar/gvar/STAT identity) — without which the system rejects it.
+    static func originalCJKSymbolsFallback() -> Data? {
+        if let data = try? Data(contentsOf: cjkSymbolsFallbackBackupURL),
+           looksLikeOriginalCJKSymbolsFallback(data) { return data }
+        let systemURL = URL(fileURLWithPath: SystemFontTarget.japanese.systemPath)
+        guard let data = try? Data(contentsOf: systemURL),
+              looksLikeOriginalCJKSymbolsFallback(data) else { return nil }
+        try? data.write(to: cjkSymbolsFallbackBackupURL, options: .atomic)
         return data
     }
 }
@@ -831,12 +830,7 @@ struct SystemFontTool: View {
                 } header: {
                     Text(L("Custom Path Replacement (Advanced)"))
                 } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(L("Replace the font at any system path with a font you pick — the bytes are written as-is, so pick a complete font that fits. The replacement cannot exceed the original file size. Reverts after reboot."))
-                        Text(verbatim: "build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?") · \(Bundle.main.object(forInfoDictionaryKey: "FacetBuildStamp") as? String ?? "unstamped")")
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(.secondary)
-                    }
+                    Text(L("Replace the font at any system path with a font you pick — the bytes are written as-is, so pick a complete font that fits. The replacement cannot exceed the original file size. Reverts after reboot."))
                 }
 
                 ForEach(catalog.repos) { repo in
@@ -1534,30 +1528,6 @@ struct SystemFontTool: View {
         return (upm: Double(m.unitsPerEm), ascent: Double(m.ascent), descent: Double(abs(m.descent)))
     }
 
-    /// Subset the imported font to one writing system and apply the built-in
-    /// font-editor adjustments (character size "字面" and line spacing).
-    nonisolated static func editedSubset(_ raw: Data, _ script: String) -> Data {
-        var work = subsetForScript(raw, script)
-        let gs = UserDefaults.standard.object(forKey: "facet.font.glyphScale") as? Double ?? 1.0
-        let lg = UserDefaults.standard.object(forKey: "facet.font.lineGap") as? Double ?? 1.0
-        if gs != 1.0 || lg != 1.0 {
-            var editErr: NSError?
-            if let edited = FacetFontEdit(work, gs, lg, &editErr), edited.count > 1024 {
-                work = edited
-            }
-        }
-        return work
-    }
-
-    // NOTE: Facet deliberately does NOT replace Hiragino (HiraginoKakuGothic.ttc).
-    // On a real iOS 27 kernel a large set of common symbols — ★☆①②③㊙○■←→↑↓♡ …
-    // — is rendered from Hiragino, not from a dedicated symbol font. Overwriting
-    // Hiragino with a kana subset blanks every one of them. Japanese kana is
-    // themed only through CJKSymbolsFallback (the kana-only fallback), the same
-    // slot the competing tools use; on the minority of devices whose kana
-    // cascade routes to Hiragino instead, kana stays the system font — an
-    // intentional trade so symbols are never lost.
-
     nonisolated static func prepareFontData(raw: Data, for target: SystemFontTarget) -> Result<Data, FontPrepareError> {
         if target == .regular { _ = SystemFontTemplateStore.originalSFUI() }
         if target == .chinese { _ = SystemFontTemplateStore.originalPingFangUI() }
@@ -1582,36 +1552,49 @@ struct SystemFontTool: View {
         // and each CJK slot gets exactly its own glyphs.
         var work = raw
         if let script = target.script {
-            work = Self.editedSubset(raw, script)
+            work = subsetForScript(raw, script)
+            // Font-editor adjustments: character size ("字面") and line spacing.
+            let gs = UserDefaults.standard.object(forKey: "facet.font.glyphScale") as? Double ?? 1.0
+            let lg = UserDefaults.standard.object(forKey: "facet.font.lineGap") as? Double ?? 1.0
+            if gs != 1.0 || lg != 1.0 {
+                var editErr: NSError?
+                if let edited = FacetFontEdit(work, gs, lg, &editErr), edited.count > 1024 {
+                    work = edited
+                }
+            }
         }
 
         var candidate: Data?
 
-        // Japanese (CJKSymbolsFallback): the stock file is a VARIABLE TTC. The
-        // system instantiates its kana faces through fvar axes, so a replacement
-        // that drops fvar/gvar is rejected on-device (even though it renders in a
-        // plain CTFont test). Adapt the kana subset ONTO the original with the
-        // FontPatcher — this keeps the original's fvar/gvar/STAT and every face
-        // name, exactly like the lara-style tools that work. Falls through to the
+        // Japanese (CJKSymbolsFallback): the stock file is a VARIABLE TTC whose
+        // kana faces the system instantiates through fvar axes; a freshly rebuilt
+        // collection drops fvar and the system rejects it (why kana never applied
+        // before). OVERLAY the imported kana onto the original — keeping EVERY
+        // original glyph (the slot also carries ①②③ + fullwidth forms that would
+        // otherwise go blank/tofu) and theming only what the imported font
+        // provides — then run FontPatcher so fvar/gvar/STAT and the face names are
+        // preserved, exactly like the lara-style tools. Falls through to the
         // fresh-collection path if the pristine original was never captured.
         if target == .japanese, let original = SystemFontTemplateStore.originalCJKSymbolsFallback() {
-            var patchError: NSString?
-            var patchNote: NSString?
-            if let adapted = fontpatch_adapt(original, work, &patchError, &patchNote),
-               !adapted.isEmpty {
-                candidate = adapted
+            if let overlaid = FacetFontOverlayGlyphs(original, raw, nil), !overlaid.isEmpty {
+                var patchError: NSString?
+                var patchNote: NSString?
+                if let adapted = fontpatch_adapt(original, overlaid, &patchError, &patchNote),
+                   !adapted.isEmpty {
+                    candidate = adapted
+                }
             }
         }
 
         if candidate == nil, let namesResource = target.collectionNamesResource {
-            // Chinese / Japanese / Korean: rebuild the many-face system TTC
-            // (PingFang / Hiragino / Apple SD Gothic) around the shared subset.
+            // Chinese / Korean (or Japanese fallback): rebuild the many-face system
+            // TTC (PingFang / Apple SD Gothic) around the shared subset.
             let namesURL = Bundle.main.url(forResource: namesResource, withExtension: "json")
             candidate = SystemFontPorter.pingFangCollection(
                 from: work, namesURL: namesURL,
                 fitTarget: (upm: Int(metrics.upm), ascent: metrics.ascent, descent: metrics.descent)
             )
-        } else if target == .regular || target == .battery {
+        } else if candidate == nil, target == .regular || target == .battery {
             // Use the original variable font as the skeleton so names, all fvar
             // instances and weights resolve; inject the imported glyphs. The
             // status-bar font uses the same patcher with its own original.
@@ -1627,20 +1610,32 @@ struct SystemFontTool: View {
             // tables that would corrupt rendering — robust for old or unusual
             // source fonts. Fall back to the in-tree laraPort if it cannot adapt
             // this source.
+            // Regular (SFUI): overlay the imported glyphs ONTO the original SFUI
+            // instead of replacing it wholesale, so the thousands of symbols only
+            // SFUI carries (Roman numerals, math, ★①②○→ …) survive — a wholesale
+            // replacement blanks every symbol the imported font lacks. Glyphs are
+            // scaled linearly about the origin so the baseline is preserved (no
+            // digit sink). Still run through FontPatcher for SFUI's fvar identity
+            // and an empty gvar. Battery keeps the plain subset (digits only).
+            var patchSource = work
+            if target == .regular,
+               let overlaid = FacetFontOverlayGlyphs(template, raw, nil), !overlaid.isEmpty {
+                patchSource = overlaid
+            }
             var patchError: NSString?
             var patchNote: NSString?
-            if let adapted = fontpatch_adapt(template, work, &patchError, &patchNote),
+            if let adapted = fontpatch_adapt(template, patchSource, &patchError, &patchNote),
                !adapted.isEmpty {
                 candidate = adapted
             } else if let patched = SystemFontPorter.laraPort(
-                        source: work, template: template, targetUPM: Int(metrics.upm),
+                        source: patchSource, template: template, targetUPM: Int(metrics.upm),
                         cachedAscent: metrics.ascent, cachedDescent: metrics.descent) {
                 candidate = patched
             } else {
                 return .failure(.message(
                     (patchError as String?) ?? String(format: L("Could not prepare font for %@"), target.title)))
             }
-        } else if candidate == nil, var ported = SystemFontPorter.port(work, options: target.portOptions(for: work)) {
+        } else if var ported = SystemFontPorter.port(work, options: target.portOptions(for: work)) {
             if SystemFontPorter.fitToCachedLineBox(
                 &ported, targetUPM: Int(metrics.upm), cachedAscent: metrics.ascent,
                 cachedDescent: metrics.descent, cjkOnly: false

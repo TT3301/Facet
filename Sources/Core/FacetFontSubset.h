@@ -45,6 +45,19 @@ FOUNDATION_EXPORT NSData *_Nullable FacetFontSubsetTTF(NSData *font,
 FOUNDATION_EXPORT uint32_t *_Nullable FacetFontAllCodepoints(NSData *font,
                                                              size_t *count);
 
+/// Overlay `overlay`'s glyphs onto `base` (both glyf TrueType, face 0): keep
+/// EVERY glyph of `base`, and only for the code points `overlay` also covers
+/// swap in `overlay`'s (simple) outline, scaled linearly about the origin to
+/// `base`'s units-per-em so the baseline is preserved (no vertical shift), with
+/// the advance width taken from `overlay`. Used for the SFUI system-font slot:
+/// theme the letters/symbols the imported font provides while preserving the
+/// thousands of symbols only SFUI carries (Roman numerals, math, ★①②○→ …) that
+/// a wholesale replacement blanks. `base`'s cmap, names and axes are kept.
+/// Returns nil (caller falls back) if either font is not usable glyf TrueType.
+FOUNDATION_EXPORT NSData *_Nullable FacetFontOverlayGlyphs(NSData *base,
+                                                           NSData *overlay,
+                                                           NSError **error);
+
 /// Convenience: the code points a writing system needs. `script` is one of
 /// "latin", "han", "japanese", "korean". The returned buffer is malloc'd and
 /// must be freed by the caller; `count` receives its length.

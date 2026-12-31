@@ -2,6 +2,23 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [0.4.9] - 2026-12-31
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+### Fixed
+
+- Fixed some characters overlapping after applying a font.
+- Fixed some characters showing up as boxes after applying a font.
+
+## [0.4.8] - 2026-12-31
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+### Fixed
+
+- Fixed some symbols showing up blank after applying a font.
+
 ## [0.4.7] - 2026-12-31
 
 Supports iOS/iPadOS 27.0–27.2.1.
