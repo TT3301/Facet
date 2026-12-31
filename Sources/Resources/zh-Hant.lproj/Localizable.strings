@@ -1628,3 +1628,6 @@ Keeping the session in the background leaves it fully open, so returning never r
 "Upside Down" = "上下顛倒";
 "Utilities" = "工具程式";
 "Writes a managed preference that points Software Update at the tvOS asset catalogue, so no iOS update is ever offered. Restart the device (or refresh SpringBoard) after applying." = "寫入一項受管理偏好設定，將「軟體更新」指向 tvOS 資源目錄，因此不會再提供任何 iOS 更新。套用後請重新啟動裝置(或重新整理 SpringBoard)。";
+
+"Chinese punctuation spacing" = "中文標點間距";
+"Chinese punctuation spacing trims the blank after marks such as ，and 。; 100% keeps the font's own spacing." = "中文標點間距用來收窄「，。」等符號後面的空白;100% 為字體原本的間距。";

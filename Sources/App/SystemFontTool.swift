@@ -629,6 +629,7 @@ struct SystemFontTool: View {
     @AppStorage("facet.font.customReplacePath") private var customReplacePath = ""
     @AppStorage("facet.font.glyphScale") private var fontGlyphScale = 1.0
     @AppStorage("facet.font.lineGap") private var fontLineGap = 1.0
+    @AppStorage("facet.font.cjkPunctuation") private var fontCJKPunctuation = 1.0
     @State private var showingRepoSheet = false
     @State private var feedback: ToolOperationFeedback?
     @State private var isApplying = false
@@ -731,13 +732,16 @@ struct SystemFontTool: View {
                 Section {
                     percentRow(L("Character size"), value: $fontGlyphScale, range: 0.7...1.3)
                     percentRow(L("Line spacing"), value: $fontLineGap, range: 0.8...2.0)
-                    if fontGlyphScale != 1.0 || fontLineGap != 1.0 {
-                        Button(L("Reset adjustments")) { fontGlyphScale = 1.0; fontLineGap = 1.0 }
+                    percentRow(L("Chinese punctuation spacing"), value: $fontCJKPunctuation, range: 0.0...1.0)
+                    if fontGlyphScale != 1.0 || fontLineGap != 1.0 || fontCJKPunctuation != 1.0 {
+                        Button(L("Reset adjustments")) {
+                            fontGlyphScale = 1.0; fontLineGap = 1.0; fontCJKPunctuation = 1.0
+                        }
                     }
                 } header: {
                     Text(L("Adjust (built-in editor)"))
                 } footer: {
-                    Text(L("Character size resizes the glyphs within their spacing (the “字面”), keeping layout; line spacing loosens or tightens line height. Applied to the next font you apply. Emoji is not affected."))
+                    Text(L("Character size resizes the glyphs within their spacing (the “字面”), keeping layout; line spacing loosens or tightens line height. Applied to the next font you apply. Emoji is not affected.") + "\n" + L("Chinese punctuation spacing trims the blank after marks such as ，and 。; 100% keeps the font's own spacing."))
                 }
 
                 if let feedback {
@@ -1551,6 +1555,8 @@ struct SystemFontTool: View {
         // script before porting, so the Latin subset fits the small SFUI slot
         // and each CJK slot gets exactly its own glyphs.
         var work = raw
+        var overlaySource = raw   // the font as laid over a system original
+        var lineGap = 1.0
         if let script = target.script {
             work = subsetForScript(raw, script)
             // Font-editor adjustments: character size ("字面") and line spacing.
@@ -1561,6 +1567,15 @@ struct SystemFontTool: View {
                 if let edited = FacetFontEdit(work, gs, lg, &editErr), edited.count > 1024 {
                     work = edited
                 }
+            }
+            lineGap = lg
+            if gs != 1.0, target == .regular || target == .japanese {
+                overlaySource = FacetFontEdit(raw, gs, 1.0, nil) ?? raw
+            }
+            // Blank after full-width Chinese punctuation.
+            let punctuation = UserDefaults.standard.object(forKey: "facet.font.cjkPunctuation") as? Double ?? 1.0
+            if target == .chinese, punctuation < 1.0 {
+                work = FacetFontTightenCJKPunctuation(work, punctuation)
             }
         }
 
@@ -1576,7 +1591,8 @@ struct SystemFontTool: View {
         // preserved, exactly like the lara-style tools. Falls through to the
         // fresh-collection path if the pristine original was never captured.
         if target == .japanese, let original = SystemFontTemplateStore.originalCJKSymbolsFallback() {
-            if let overlaid = FacetFontOverlayGlyphs(original, raw, nil), !overlaid.isEmpty {
+            if let merged = FacetFontOverlayGlyphs(original, overlaySource, nil), !merged.isEmpty {
+                let overlaid = FacetFontEdit(merged, 1.0, lineGap, nil) ?? merged
                 var patchError: NSString?
                 var patchNote: NSString?
                 if let adapted = fontpatch_adapt(original, overlaid, &patchError, &patchNote),
@@ -1619,8 +1635,8 @@ struct SystemFontTool: View {
             // and an empty gvar. Battery keeps the plain subset (digits only).
             var patchSource = work
             if target == .regular,
-               let overlaid = FacetFontOverlayGlyphs(template, raw, nil), !overlaid.isEmpty {
-                patchSource = overlaid
+               let merged = FacetFontOverlayGlyphs(template, overlaySource, nil), !merged.isEmpty {
+                patchSource = FacetFontEdit(merged, 1.0, lineGap, nil) ?? merged
             }
             var patchError: NSString?
             var patchNote: NSString?

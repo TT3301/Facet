@@ -30,6 +30,11 @@ FOUNDATION_EXPORT NSData *_Nullable FacetFontEdit(NSData *font,
                                                   double lineGapScale,
                                                   NSError **error);
 
+/// Trims the blank to the right of full-width CJK punctuation (，。、；：！？．),
+/// keeping the `keep` fraction of it (1 = unchanged, 0 = none). Outlines and all
+/// other glyphs' widths are untouched. Returns `font` itself if nothing applies.
+FOUNDATION_EXPORT NSData *FacetFontTightenCJKPunctuation(NSData *font, double keep);
+
 /// Builds a subsetted single-face TTF containing only the glyphs reachable from
 /// `codepoints`. `faceIndex` selects a face when `font` is a TTC. Returns nil
 /// and sets `error` on a malformed or unsupported (CFF/no-glyf) font.

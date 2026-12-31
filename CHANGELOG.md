@@ -2,6 +2,20 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [0.4.12] - 2026-12-31
+
+Supports iOS/iPadOS 27.0–27.2.1.
+
+### Fixed
+
+- Fixed the time colon overlapping the digits next to it with some fonts.
+- Fixed letters, digits, punctuation and Japanese kana sitting slightly off to one side after applying a font.
+- Fixed character size and line spacing adjustments having no effect on English, digits and Japanese.
+
+### Added
+
+- Added a Chinese punctuation spacing adjustment.
+
 ## [0.4.9] - 2026-12-31
 
 Supports iOS/iPadOS 27.0–27.2.1.

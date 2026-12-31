@@ -1558,3 +1558,5 @@ Keeping the session in the background leaves it fully open, so returning never r
 "Reset adjustments" = "Reset adjustments";
 "Adjust (built-in editor)" = "Adjust (built-in editor)";
 "Character size resizes the glyphs within their spacing (the “字面”), keeping layout; line spacing loosens or tightens line height. Applied to the next font you apply. Emoji is not affected." = "Character size resizes the glyphs within their spacing (the “字面”), keeping layout; line spacing loosens or tightens line height. Applied to the next font you apply. Emoji is not affected.";
+"Chinese punctuation spacing" = "Chinese punctuation spacing";
+"Chinese punctuation spacing trims the blank after marks such as ，and 。; 100% keeps the font's own spacing." = "Chinese punctuation spacing trims the blank after marks such as ，and 。; 100% keeps the font's own spacing.";
